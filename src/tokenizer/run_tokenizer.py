@@ -68,6 +68,7 @@ if __name__ == "__main__":
     ap.add_argument("--train", required=False)
     ap.add_argument("--vocab_size", type=int, default=10000)
     ap.add_argument("--special_tokens", nargs="*", default=["<|endoftext|>"])
+    parser.add_argument("--is_arxiv", type=int, default=0, required=True)
     args = ap.parse_args()
 
     # 1. Load ogbn-arxiv, compute metrics, and write corpus txt
@@ -80,7 +81,6 @@ if __name__ == "__main__":
     train_sec = time.perf_counter() - t0
 
     tok = Tokenizer(vocab, merges, args.special_tokens)
-    tok.to_file("../vocab.json", "../merges.txt")
 
     # 3. Compute tokenizer metrics on node texts
     t1 = time.perf_counter()
@@ -100,8 +100,17 @@ if __name__ == "__main__":
         },
         "run_info": {"train_wall_clock_sec": train_sec, "encode_wall_clock_sec": encode_sec},
     }
+    
+    res_name = ""
+    if args.is_arxiv != 0:
+        tok.to_file("../tiny_vocab.json", "../tiny_merges.txt")
+        res_name = "results/tiny_task1a_stats.json"
+    else:
+        tok.to_file("../arxiv_vocab.json", "../arxiv_merges.txt")
+        res_name = "results/arxiv_task1a_stats.json"
 
-    out = Path("results/task1a_stats.json")
+
+    out = Path(res_name)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(results, indent=2), encoding="utf-8")
     print(json.dumps(results, indent=2))
