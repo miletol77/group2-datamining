@@ -37,7 +37,13 @@ def prepare_arxiv(data_root: Path) -> tuple[list[str], Path, dict]:
 
     node_map = pd.read_csv(map_path, compression="gzip")
     titleabs = pd.read_csv(titleabs_path, sep="\t", header=None, names=["paper id", "title", "abstract"], compression="gzip")
+
+    node_map["paper id"] = pd.to_numeric(node_map["paper id"], errors="coerce").astype("Int64")
+    titleabs["paper id"] = pd.to_numeric(titleabs["paper id"], errors="coerce").astype("Int64")
+    titleabs = titleabs.dropna(subset=["paper id"])    
+
     merged = node_map.merge(titleabs, on="paper id", how="left").sort_values("node idx")
+
     texts = [f"{t}. {a}" for t, a in zip(merged["title"].fillna(""), merged["abstract"].fillna(""))]
 
     corpus_path = data_root / "arxiv_texts.txt"
@@ -68,7 +74,7 @@ if __name__ == "__main__":
     ap.add_argument("--train", required=False)
     ap.add_argument("--vocab_size", type=int, default=10000)
     ap.add_argument("--special_tokens", nargs="*", default=["<|endoftext|>"])
-    parser.add_argument("--is_arxiv", type=int, default=0, required=True)
+    ap.add_argument("--is_arxiv", type=int, default=0, required=True)
     args = ap.parse_args()
 
     # 1. Load ogbn-arxiv, compute metrics, and write corpus txt
@@ -102,7 +108,7 @@ if __name__ == "__main__":
     }
     
     res_name = ""
-    if args.is_arxiv != 0:
+    if args.is_arxiv == 0:
         tok.to_file("../tiny_vocab.json", "../tiny_merges.txt")
         res_name = "results/tiny_task1a_stats.json"
     else:
